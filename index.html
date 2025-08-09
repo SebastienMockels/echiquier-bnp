@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echiquier 3D - Intelligence Economique BNP Paribas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            background: rgba(0,0,0,0.8);
+            padding: 20px 40px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            pointer-events: auto;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00d4ff, #ff6b9d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls-left {
+            position: absolute;
+            top: 150px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            pointer-events: auto;
+        }
+
+        .controls-right {
+            position: absolute;
+            top: 150px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            pointer-events: auto;
+        }
+
+        .controls-top {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: row;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .control-btn {
+            padding: 15px 25px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            min-width: 200px;
+        }
+
+        .control-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+            border-color: rgba(255,255,255,0.4);
+        }
+
+        .control-btn.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-color: #667eea;
+        }
+
+        .control-btn-mini {
+            padding: 10px 15px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-size: 12px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .control-btn-mini:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+
+        .echiquier-btn {
+            padding: 20px 30px;
+            border: 3px solid;
+            border-radius: 15px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            min-width: 220px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .politique { 
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+        .politique:hover, .politique.active { 
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .economique { 
+            background: rgba(240, 147, 251, 0.2);
+            border-color: #f093fb;
+        }
+        .economique:hover, .economique.active { 
+            background: linear-gradient(45deg, #f093fb, #f5576c);
+        }
+
+        .societal { 
+            background: rgba(79, 172, 254, 0.2);
+            border-color: #4facfe;
+        }
+        .societal:hover, .societal.active { 
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            pointer-events: auto;
+            max-width: 350px;
+        }
+
+        .legend h3 {
+            margin-bottom: 15px;
+            font-size: 1.4em;
+            color: #00d4ff;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            pointer-events: auto;
+            max-width: 300px;
+            min-height: 150px;
+        }
+
+        .info-panel h4 {
+            color: #ff6b9d;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .info-panel p {
+            font-size: 13px;
+            line-height: 1.4;
+            color: #ccc;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5em;
+            color: #00d4ff;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div class="loading" id="loading">Chargement de l'echiquier 3D...</div>
+        
+        <div class="ui-overlay">
+            <div class="header">
+                <h1>ECHIQUIER STRATEGIQUE 3D</h1>
+                <p>Affaire BNP Paribas-Darfour | Intelligence Economique</p>
+            </div>
+
+            <div class="controls-top">
+                <div class="control-btn-mini" id="resetCamera">Reset</div>
+            </div>
+
+            <div class="controls-left">
+                <div class="control-btn" style="background: linear-gradient(45deg, #667eea, #764ba2); border-color: #667eea; cursor: default;">
+                    SELECTION ECHIQUIER
+                </div>
+                <div class="echiquier-btn politique active" data-echiquier="politique">
+                    ECHIQUIER POLITIQUE
+                </div>
+                <div class="echiquier-btn economique" data-echiquier="economique">
+                    ECHIQUIER ECONOMIQUE
+                </div>
+                <div class="echiquier-btn societal" data-echiquier="societal">
+                    ECHIQUIER SOCIETAL
+                </div>
+            </div>
+
+            <div class="controls-right">
+                <div class="control-btn" style="background: linear-gradient(45deg, #f093fb, #f5576c); border-color: #f093fb; cursor: default;">
+                    CONTROLES DE VUE
+                </div>
+                <div class="control-btn" id="rotateLeft">Rotation Gauche</div>
+                <div class="control-btn" id="rotateRight">Rotation Droite</div>
+                <div class="control-btn" id="moveUp">Vue Haute</div>
+            </div>
+
+            <div class="legend">
+                <h3>Legende</h3>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #22c55e;"></div>
+                    <span>Plaignants et Allies</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #dc2626;"></div>
+                    <span>Accuses et Defendeurs</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #d97706;"></div>
+                    <span>Acteurs influents</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4b5563;"></div>
+                    <span>Acteurs Neutres</span>
+                </div>
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2);">
+                    <div style="font-size: 12px; color: #ccc; margin-bottom: 8px;">Zones d'influence :</div>
+                    <div style="font-size: 11px; color: #aaa; line-height: 1.4;">
+                        <div>� <span style="color: #87CEEB;">Bleu</span> = Zone Favorable</div>
+                        <div>� <span style="color: #FFB6C1;">Rouge</span> = Zone Hostile</div>
+                        <div>� <span style="color: #D3D3D3;">Gris</span> = Zone Passive</div>
+                        <div>� <span style="color: #F0E68C;">Jaune</span> = Zone Hesitante</div>
+                        <div>� <span style="color: #FFFFFF;">Blanc</span> = Zone Neutre</div>
+                    </div>
+                </div>
+                <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div style="font-size: 12px; color: #ccc; margin-bottom: 8px;">Taille = Importance :</div>
+                    <div style="font-size: 11px; color: #aaa; line-height: 1.4;">
+                        <div>� <strong>Grand</strong> = Acteur Majeur</div>
+                        <div>� <strong>Moyen</strong> = Acteur Moyen</div>
+                        <div>� <strong>Petit</strong> = Acteur Mineur</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <h4>Information</h4>
+                <p id="infoText">Survolez une piece pour voir les details. Utilisez les boutons pour orienter l'echiquier.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer;
+        let pieces = [];
+        let currentEchiquier = 'politique';
+        let targetRotationX = 0, targetRotationY = 0;
+        let currentRotationX = 0, currentRotationY = 0;
+
+        const echiquierData = {
+            politique: [
+                { pos: [1, 1], type: 'plaignant', nom: 'Tribunal Paris', desc: 'Pole Crimes contre l\'Humanite', taille: 'majeur' },
+                { pos: [3, 1], type: 'plaignant', nom: 'Juge Hellerstein', desc: 'Manhattan - Etats-Unis', taille: 'majeur' },
+                { pos: [5, 1], type: 'influence', nom: 'Gouvernement FR', desc: 'Position ambigue', taille: 'majeur' },
+                { pos: [7, 1], type: 'plaignant', nom: 'Department Justice', desc: 'Amende 8,97 Md$', taille: 'majeur' },
+                { pos: [0, 3], type: 'accuse', nom: 'BNP Paribas', desc: 'Institution defenderesse', taille: 'majeur' },
+                { pos: [2, 3], type: 'accuse', nom: 'Regime Soudanais', desc: 'Omar el-Bechir', taille: 'majeur' },
+                { pos: [4, 3], type: 'influence', nom: 'Extraterritorialite', desc: 'Arme geopolitique US', taille: 'moyen' },
+                { pos: [6, 3], type: 'plaignant', nom: 'CPI', desc: 'Cour Penale Internationale', taille: 'moyen' }
+            ],
+            economique: [
+                { pos: [0, 1], type: 'plaignant', nom: 'Victimes Soudanaises', desc: '9 plaignants directs', taille: 'moyen' },
+                { pos: [2, 1], type: 'plaignant', nom: 'Global Diligence', desc: 'Cabinet juridique specialise', taille: 'mineur' },
+                { pos: [4, 1], type: 'influence', nom: 'Systeme Dollar', desc: 'Vulnerabilite europeenne', taille: 'majeur' },
+                { pos: [6, 1], type: 'accuse', nom: 'BNP Paribas 30Md$', desc: 'Transactions illicites', taille: 'majeur' },
+                { pos: [1, 3], type: 'accuse', nom: 'Michel Pebereau', desc: 'President BNP (2003-2011)', taille: 'majeur' },
+                { pos: [3, 3], type: 'accuse', nom: 'Baudouin Prot', desc: 'DG puis President', taille: 'majeur' },
+                { pos: [5, 3], type: 'influence', nom: 'ACPR Regulateur', desc: 'Validation solvabilite', taille: 'moyen' },
+                { pos: [7, 3], type: 'influence', nom: '8,97 Md$ Amende', desc: 'Record historique', taille: 'majeur' }
+            ],
+            societal: [
+                { pos: [1, 1], type: 'plaignant', nom: 'FIDH', desc: 'Patrick Baudouin - Pilote', taille: 'majeur' },
+                { pos: [3, 1], type: 'plaignant', nom: 'LDH', desc: 'Michel Tubiana - Co-plaignant', taille: 'majeur' },
+                { pos: [5, 1], type: 'plaignant', nom: 'ACJPS Soudan', desc: 'Mossaad M. Ali', taille: 'moyen' },
+                { pos: [7, 1], type: 'influence', nom: 'Medias Specialises', desc: 'France24, Zonebourse', taille: 'moyen' },
+                { pos: [0, 3], type: 'accuse', nom: 'BNP Communication', desc: 'Strategie defensive', taille: 'moyen' },
+                { pos: [2, 3], type: 'accuse', nom: 'Narratif Corporate', desc: '"Victime racket US"', taille: 'mineur' },
+                { pos: [4, 3], type: 'influence', nom: 'Opinion Publique', desc: 'Sensibilisation crimes', taille: 'majeur' },
+                { pos: [6, 3], type: 'influence', nom: 'Corporate Liability', desc: 'Standards evolutifs', taille: 'moyen' }
+            ]
+        };
+
+        const typeColors = {
+            plaignant: 0x22c55e,
+            accuse: 0xdc2626,
+            influence: 0xd97706,
+            neutre: 0x4b5563
+        };
+
+        function init() {
+            if (!window.THREE) {
+                document.getElementById('loading').innerHTML = 'Erreur: Three.js non charge';
+                return;
+            }
+
+            const container = document.getElementById('container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a0a);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.set(41.4, 32.2, 41.4);
+            camera.lookAt(27.6, 0, 27.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            setupLighting();
+            createBoard();
+            createPieces(currentEchiquier);
+            setupEvents();
+
+            document.getElementById('loading').style.display = 'none';
+            animate();
+        }
+
+        function setupLighting() {
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 20, 10);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+
+            const light1 = new THREE.PointLight(0x667eea, 0.3, 20);
+            light1.position.set(-5, 8, -5);
+            scene.add(light1);
+
+            const light2 = new THREE.PointLight(0xf093fb, 0.3, 20);
+            light2.position.set(10, 8, 10);
+            scene.add(light2);
+        }
+
+        function createBoard() {
+            const boardGeometry = new THREE.BoxGeometry(55.2, 1.38, 55.2);
+            const boardMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
+            const board = new THREE.Mesh(boardGeometry, boardMaterial);
+            board.position.set(27.6, -0.69, 27.6);
+            board.receiveShadow = true;
+            scene.add(board);
+
+            // Fonction pour creer un degrade diagonal
+            function getCaseColor(x, z) {
+                // Normalisation des coordonnees (0-7 vers 0-1)
+                const normX = x / 7;
+                const normZ = z / 7;
+                
+                // Position sur la diagonale principale (0,0) vers (7,7)
+                const diagonalPosition = (normX + normZ) / 2;
+                
+                // Position sur la diagonale secondaire (7,0) vers (0,7)  
+                const diagonalSecondaire = (normX + (1 - normZ)) / 2;
+                
+                // Couleurs des coins
+                const bleuFavorable = { r: 0.4, g: 0.7, b: 1.0 };    // Bleu clair - coin (0,0)
+                const rougeHostile = { r: 1.0, g: 0.4, b: 0.4 };     // Rouge clair - coin (7,7)
+                const grisPassif = { r: 0.6, g: 0.6, b: 0.6 };       // Gris - coin (0,7)
+                const jauneHesitant = { r: 1.0, g: 0.8, b: 0.3 };    // Jaune - coin (7,0)
+                const blancNeutre = { r: 0.9, g: 0.9, b: 0.9 };      // Blanc - centre
+                
+                // Calcul de l'influence du centre
+                const distanceCenter = Math.sqrt(Math.pow(normX - 0.5, 2) + Math.pow(normZ - 0.5, 2));
+                const influenceNeutre = Math.max(0, 0.4 - distanceCenter);
+                
+                // Interpolation diagonale principale (Favorable -> Hostile)
+                const facteurDiagonalePrincipale = diagonalPosition;
+                
+                // Interpolation diagonale secondaire (Hesitant -> Passif)
+                const facteurDiagonaleSecondaire = diagonalSecondaire;
+                
+                // Melange selon la position sur les diagonales
+                const facteurVertical = normZ;  // 0 = bas, 1 = haut
+                const facteurHorizontal = normX; // 0 = gauche, 1 = droite
+                
+                // Interpolation bilineaire entre les 4 coins
+                const couleurBas = {
+                    r: bleuFavorable.r * (1 - facteurHorizontal) + jauneHesitant.r * facteurHorizontal,
+                    g: bleuFavorable.g * (1 - facteurHorizontal) + jauneHesitant.g * facteurHorizontal,
+                    b: bleuFavorable.b * (1 - facteurHorizontal) + jauneHesitant.b * facteurHorizontal
+                };
+                
+                const couleurHaut = {
+                    r: grisPassif.r * (1 - facteurHorizontal) + rougeHostile.r * facteurHorizontal,
+                    g: grisPassif.g * (1 - facteurHorizontal) + rougeHostile.g * facteurHorizontal,
+                    b: grisPassif.b * (1 - facteurHorizontal) + rougeHostile.b * facteurHorizontal
+                };
+                
+                // Interpolation finale verticale
+                let r = couleurBas.r * (1 - facteurVertical) + couleurHaut.r * facteurVertical;
+                let g = couleurBas.g * (1 - facteurVertical) + couleurHaut.g * facteurVertical;
+                let b = couleurBas.b * (1 - facteurVertical) + couleurHaut.b * facteurVertical;
+                
+                // Ajout de l'influence neutre au centre
+                if (influenceNeutre > 0) {
+                    r = r * (1 - influenceNeutre) + blancNeutre.r * influenceNeutre;
+                    g = g * (1 - influenceNeutre) + blancNeutre.g * influenceNeutre;
+                    b = b * (1 - influenceNeutre) + blancNeutre.b * influenceNeutre;
+                }
+                
+                return new THREE.Color(r, g, b).getHex();
+            }
+
+            for (let x = 0; x < 8; x++) {
+                for (let z = 0; z < 8; z++) {
+                    const caseGeometry = new THREE.BoxGeometry(6.348, 0.276, 6.348);
+                    const baseColor = getCaseColor(x, z);
+                    
+                    // Alternance claire/foncee pour l'effet echiquier
+                    const isLight = (x + z) % 2 === 0;
+                    const colorAdjust = isLight ? 1.3 : 0.8;
+                    
+                    const finalColor = new THREE.Color(baseColor);
+                    finalColor.multiplyScalar(colorAdjust);
+                    
+                    const caseMaterial = new THREE.MeshLambertMaterial({ 
+                        color: finalColor.getHex(),
+                        transparent: true,
+                        opacity: 0.85
+                    });
+                    const caseSquare = new THREE.Mesh(caseGeometry, caseMaterial);
+                    caseSquare.position.set(x * 6.9 + 3.45, 0.138, z * 6.9 + 3.45);
+                    scene.add(caseSquare);
+                }
+            }
+        }
+
+        function createPieces(echiquierType) {
+            pieces.forEach(piece => scene.remove(piece));
+            pieces = [];
+
+            const data = echiquierData[echiquierType];
+            
+            data.forEach(item => {
+                const piece = createPiece(item);
+                const x = item.pos[0] * 6.9 + 3.45;
+                const z = item.pos[1] * 6.9 + 3.45;
+                piece.position.set(x, 4.14, z);
+                piece.userData = item;
+                pieces.push(piece);
+                scene.add(piece);
+            });
+        }
+
+        function createPiece(data) {
+            const group = new THREE.Group();
+            const color = typeColors[data.type];
+            
+            // Definition des tailles selon l'importance
+            let scaleFactor = 1.0;
+            if (data.taille === 'majeur') {
+                scaleFactor = 1.3;
+            } else if (data.taille === 'moyen') {
+                scaleFactor = 1.0;
+            } else if (data.taille === 'mineur') {
+                scaleFactor = 0.7;
+            }
+            
+            // Base avec taille adaptee
+            const baseGeometry = new THREE.CylinderGeometry(2.208 * scaleFactor, 2.76 * scaleFactor, 0.828 * scaleFactor, 16);
+            const baseMaterial = new THREE.MeshPhongMaterial({ 
+                color: color,
+                shininess: 50
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = 0.414 * scaleFactor;
+            base.castShadow = true;
+            group.add(base);
+
+            // Corps principal avec taille adaptee
+            let mainGeometry;
+            switch(data.type) {
+                case 'plaignant':
+                    mainGeometry = new THREE.ConeGeometry(1.656 * scaleFactor, 4.968 * scaleFactor, 12);
+                    break;
+                case 'accuse':
+                    mainGeometry = new THREE.BoxGeometry(2.76 * scaleFactor, 4.968 * scaleFactor, 2.76 * scaleFactor);
+                    break;
+                case 'influence':
+                    mainGeometry = new THREE.OctahedronGeometry(1.932 * scaleFactor);
+                    break;
+                case 'neutre':
+                    mainGeometry = new THREE.SphereGeometry(1.656 * scaleFactor, 16, 12);
+                    break;
+            }
+
+            const mainMaterial = new THREE.MeshPhongMaterial({ 
+                color: color,
+                shininess: 60,
+                transparent: true,
+                opacity: 0.9
+            });
+            const mainPiece = new THREE.Mesh(mainGeometry, mainMaterial);
+            mainPiece.position.y = 3.312 * scaleFactor;
+            mainPiece.castShadow = true;
+            group.add(mainPiece);
+
+            return group;
+        }
+
+        function setupEvents() {
+            document.querySelectorAll('.echiquier-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelector('.echiquier-btn.active')?.classList.remove('active');
+                    btn.classList.add('active');
+                    currentEchiquier = btn.dataset.echiquier;
+                    createPieces(currentEchiquier);
+                });
+            });
+
+            document.getElementById('resetCamera')?.addEventListener('click', () => {
+                camera.position.set(41.4, 32.2, 41.4);
+                camera.lookAt(27.6, 0, 27.6);
+                targetRotationX = 0;
+                targetRotationY = 0;
+            });
+
+            document.getElementById('rotateLeft')?.addEventListener('click', () => {
+                targetRotationY -= 0.4;
+            });
+
+            document.getElementById('rotateRight')?.addEventListener('click', () => {
+                targetRotationY += 0.4;
+            });
+
+            document.getElementById('moveUp')?.addEventListener('click', () => {
+                targetRotationX = Math.max(-Math.PI/3, targetRotationX - 0.35);
+            });
+
+            renderer.domElement.addEventListener('mousemove', (event) => {
+                const mouse = new THREE.Vector2();
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+                const raycaster = new THREE.Raycaster();
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(pieces, true);
+
+                if (intersects.length > 0) {
+                    const piece = intersects[0].object.parent;
+                    if (piece.userData) {
+                        document.getElementById('infoText').innerHTML = 
+                            `<strong>${piece.userData.nom}</strong><br>${piece.userData.desc}<br><em>Importance: ${piece.userData.taille}</em>`;
+                    }
+                } else {
+                    document.getElementById('infoText').innerHTML = 
+                        'Survolez une piece pour voir les details.';
+                }
+            });
+
+            renderer.domElement.addEventListener('wheel', (event) => {
+                event.preventDefault();
+                const distance = camera.position.distanceTo(new THREE.Vector3(27.6, 0, 27.6));
+                const factor = event.deltaY > 0 ? 1.15 : 0.85;
+                const newDistance = Math.max(23, Math.min(92, distance * factor));
+                
+                const direction = new THREE.Vector3();
+                direction.subVectors(camera.position, new THREE.Vector3(27.6, 0, 27.6)).normalize();
+                camera.position.copy(direction.multiplyScalar(newDistance).add(new THREE.Vector3(27.6, 0, 27.6)));
+            }, { passive: false });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            currentRotationX += (targetRotationX - currentRotationX) * 0.08;
+            currentRotationY += (targetRotationY - currentRotationY) * 0.08;
+            
+            const distance = camera.position.distanceTo(new THREE.Vector3(27.6, 0, 27.6));
+            
+            let heightMultiplier = 32.2;
+            if (currentRotationX < -0.2) {
+                heightMultiplier = 32.2 + Math.abs(currentRotationX) * 15;
+            }
+            
+            const x = Math.sin(currentRotationY) * Math.cos(currentRotationX) * distance + 27.6;
+            const y = Math.sin(currentRotationX) * distance + heightMultiplier;
+            const z = Math.cos(currentRotationY) * Math.cos(currentRotationX) * distance + 27.6;
+            
+            camera.position.set(x, y, z);
+            camera.lookAt(27.6, 0, 27.6);
+
+            pieces.forEach((piece, index) => {
+                if (piece.userData && piece.userData.type === 'influence') {
+                    piece.rotation.y += 0.02;
+                    
+                    let baseHeight = 4.14;
+                    let scaleFactor = 1.0;
+                    if (piece.userData.taille === 'majeur') scaleFactor = 1.3;
+                    else if (piece.userData.taille === 'mineur') scaleFactor = 0.7;
+                    
+                    piece.position.y = baseHeight + Math.sin(Date.now() * 0.003 + index) * 0.828 * scaleFactor;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(init, 100);
+        });
+    </script>
+</body>
+</html>
